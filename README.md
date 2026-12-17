@@ -28,12 +28,20 @@ python test_audit.py                            # end-to-end check against a loc
 
 ## How I evaluated it
 
-I checked the findings by hand against the raw HTML (`curl`) and the site's source code:
+I checked 10 findings by hand against the live sites, using `curl` and the page source.
 
-- **Portfolio.** No robots.txt, no sitemap and no JSON-LD. This matches the site's code: none of the three exist in the repo.
-- **limy.ai titles.** `/careers/fde`, `/about` and `/llm_blog/aeo-vs-seo` all serve `<title>Limy | Get chosen, then get it done`. The site is built with Framer, and that is its default title. The homepage has its own title. ✅
-- **limy.ai JSON-LD.** Only the homepage has a block (`Organization`, `WebSite`, `WebApplication`). The other pages have none in the HTML. ✅
-- **limy.ai sitemap.** The sitemap lists `/404`, which returns HTTP 404. This is stored in `pages.status` but not reported yet.
+| # | Finding | Checked how | Result |
+|---|---|---|---|
+| 1 | limy.ai `/careers/fde` has the default Framer title | `<title>` in the HTML | ✅ correct |
+| 2 | limy.ai `/about` has the same title | `<title>` in the HTML | ✅ correct |
+| 3 | limy.ai `/llm_blog/aeo-vs-seo` has the same title | `<title>` in the HTML | ✅ correct |
+| 4 | limy.ai homepage has JSON-LD (`Organization`, `WebSite`, `WebApplication`) | `ld+json` block in the HTML | ✅ correct |
+| 5 | limy.ai sitemap lists `/404`, which returns HTTP 404 | the status code | ✅ correct, but not shown in the report yet |
+| 6 | limy.ai allows GPTBot and OAI-SearchBot | robots.txt: `User-agent: *` / `Allow: /` | ✅ correct |
+| 7 | limy.ai `/blog` has no JSON-LD | 0 `ld+json` blocks | ✅ correct |
+| 8 | limy.ai `/careers/fde` has the shared meta description | `<meta name="description">` | ✅ correct |
+| 9 | Portfolio has no robots.txt | `/robots.txt` returns 404 | ✅ correct |
+| 10 | Portfolio `/work/mcpolyglot` has no JSON-LD | 0 `ld+json` blocks | ✅ correct |
 
 **What it got wrong.** The first version reported "0 pages missing a meta description" on limy.ai. That is true, but it hides that 33 pages share the same description. I added the duplicate-descriptions query after checking the result by hand.
 
