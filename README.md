@@ -10,7 +10,7 @@ python test_audit.py                            # end-to-end check against a loc
 
 ## What it checks
 
-1. **robots.txt.** Checks whether `OAI-SearchBot` and `GPTBot` may crawl the site. These are the two tokens [OpenAI documents](https://developers.openai.com/api/docs/bots). A missing robots.txt means both are allowed.
+1. **robots.txt.** Checks whether `OAI-SearchBot` and `GPTBot` may crawl the site. These are the two tokens [OpenAI documents](https://developers.openai.com/api/docs/bots). A missing robots.txt (4xx) means both are allowed; an unreachable one (5xx or network error) means neither is, per [RFC 9309](https://www.rfc-editor.org/rfc/rfc9309).
 2. **Crawl.** Reads the sitemap: either the one robots.txt declares or `/sitemap.xml`, following sitemap indexes. If there is no sitemap, it follows same-site links from the homepage. It respects robots.txt itself.
 3. **Per page.** Extracts the title, meta description, h1–h6 headings and every JSON-LD block, including whether the block parses and which `@type`s it contains.
 4. **SQLite.** Stores the results in three tables (`robots`, `pages`, `jsonld`) and runs these queries:

@@ -23,26 +23,34 @@ TIMEOUT = 10
 
 
 def fetch(url):
-    """Return (status, content_type, body_bytes, final_url). Never raises on HTTP/network errors."""
+    """Return (status, content_type, body_bytes). Never raises on HTTP/network errors."""
     try:
         with urlopen(Request(url, headers={"User-Agent": USER_AGENT}), timeout=TIMEOUT) as r:
-            return r.status, r.headers.get("Content-Type", ""), r.read(), r.geturl()
+            return r.status, r.headers.get("Content-Type", ""), r.read()
     except HTTPError as e:
-        return e.code, "", b"", url
+        return e.code, "", b""
     except (URLError, OSError, ValueError) as e:
         print(f"  ! {url}: {e}", file=sys.stderr)
-        return 0, "", b"", url
+        return 0, "", b""
 
 
 # ---------- Step 1: robots.txt ----------
 
 def read_robots(site):
-    """Return (RobotFileParser, status). Missing robots.txt (4xx) means everything is allowed."""
-    status, _, body, _ = fetch(urljoin(site, "/robots.txt"))
+    """Return (RobotFileParser, status). RFC 9309: 4xx = all allowed, 5xx/unreachable = all disallowed."""
+    status, _, body = fetch(urljoin(site, "/robots.txt"))
     rp = RobotFileParser()
     # ponytail: stdlib robotparser is first-match, not Google/OpenAI longest-match;
     # fine for a site-root check, swap for a spec parser if per-path verdicts matter.
-    rp.parse(body.decode("utf-8", "replace").splitlines() if status == 200 else [])
+    if status == 200:
+        rp.parse(body.decode("utf-8", "replace").splitlines())
+        print("robots.txt: HTTP 200")
+    elif 400 <= status < 500:
+        rp.parse([])
+        print(f"robots.txt: HTTP {status} (missing: all bots allowed)")
+    else:
+        rp.disallow_all = True
+        print(f"robots.txt: HTTP {status} (unreachable: crawlers must assume everything is disallowed)")
     return rp, status
 
 
@@ -57,8 +65,8 @@ def sitemap_urls(site, rp, limit):
         if sm in seen:
             continue
         seen.add(sm)
-        status, _, body, _ = fetch(sm)
-        if status != 200 or not body:
+        status, _, body = fetch(sm)
+        if status != 200:
             continue
         if body[:2] == b"\x1f\x8b":
             body = gzip.decompress(body)
@@ -68,7 +76,7 @@ def sitemap_urls(site, rp, limit):
             root = ET.fromstring(body)
         except ET.ParseError:
             continue
-        locs = [el.text.strip() for el in root.iter() if el.tag.endswith("loc") and el.text]
+        locs = [el.text.strip() for el in root.findall("./*/{*}loc") if el.text]  # skips image:loc
         if root.tag.endswith("sitemapindex"):
             queue.extend(locs)
         else:
@@ -103,13 +111,14 @@ class PageParser(HTMLParser):
     def handle_endtag(self, tag):
         if not self._capture or tag != ("script" if self._capture == "jsonld" else self._capture):
             return
-        text = "".join(self._buf).strip()
+        raw = "".join(self._buf)
+        text = " ".join(raw.split())
         if self._capture == "jsonld":
-            self.jsonld.append(text)
+            self.jsonld.append(raw.strip())
         elif self._capture == "title":
-            self.title = " ".join(text.split()) or None
+            self.title = text or None
         elif text:
-            self.headings.append((self._capture, " ".join(text.split())))
+            self.headings.append((self._capture, text))
         self._capture = None
 
 
@@ -120,11 +129,11 @@ def jsonld_types(raw):
     except ValueError:
         return False, []
     items = data if isinstance(data, list) else [data]
-    items = [n for i in items if isinstance(i, dict) for n in (i.get("@graph") or [i])]
+    items = [n for i in items if isinstance(i, dict) for n in (i.get("@graph") or [i]) if isinstance(n, dict)]
     types = []
     for n in items:
-        t = n.get("@type") if isinstance(n, dict) else None
-        types.extend(t if isinstance(t, list) else [t] if t else [])
+        t = n.get("@type", [])
+        types += t if isinstance(t, list) else [t]
     return True, [str(t) for t in types]
 
 
@@ -139,10 +148,12 @@ def crawl(site, rp, max_pages):
         url = queue.popleft()
         if not rp.can_fetch(USER_AGENT, url):  # be the polite crawler we're auditing for
             continue
-        status, ctype, body, _ = fetch(url)
+        status, ctype, body = fetch(url)
         done += 1
-        if status != 200 or "html" not in ctype:
+        if status != 200:
             yield url, status, None
+            continue
+        if "html" not in ctype:  # PDFs, images: not pages
             continue
         p = PageParser()
         p.feed(body.decode("utf-8", "replace"))
@@ -173,7 +184,7 @@ QUERIES = {
         ORDER BY url""",
     "Pages with no meta description": """
         SELECT url FROM pages WHERE site = ? AND status = 200
-          AND (meta_description IS NULL OR meta_description = '')
+          AND meta_description IS NULL
         ORDER BY url""",
     "Duplicate titles": """
         SELECT title || '  (' || COUNT(*) || ' pages)' FROM pages
@@ -196,12 +207,11 @@ def audit(site, db_path, max_pages):
     db.execute("DELETE FROM pages WHERE site = ?", (site,))
 
     rp, robots_status = read_robots(site)
-    print(f"robots.txt: HTTP {robots_status}" + ("" if robots_status == 200 else " (missing: all bots allowed)"))
     for bot in AI_BOTS:
         allowed = rp.can_fetch(bot, site)
         print(f"  {bot:14} {'allowed' if allowed else 'BLOCKED'}")
         db.execute("INSERT OR REPLACE INTO robots VALUES (?,?,?,?)", (site, bot, int(allowed), robots_status))
-    print(f"  sitemap: {', '.join(rp.site_maps() or []) or 'not declared in robots.txt'}")
+    print(f"  sitemap: {', '.join(rp.site_maps() or []) or 'not declared in robots.txt (tried /sitemap.xml)'}")
 
     n = 0
     for url, status, p in crawl(site, rp, max_pages):

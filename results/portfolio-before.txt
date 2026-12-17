@@ -1,7 +1,7 @@
 robots.txt: HTTP 404 (missing: all bots allowed)
   OAI-SearchBot  allowed
   GPTBot         allowed
-  sitemap: not declared in robots.txt
+  sitemap: not declared in robots.txt (tried /sitemap.xml)
 
 Crawled 8 pages -> results/portfolio-before.db
 
