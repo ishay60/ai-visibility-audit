@@ -1,0 +1,54 @@
+robots.txt: HTTP 200
+  OAI-SearchBot  allowed
+  GPTBot         allowed
+  sitemap: https://limy.ai/sitemap.xml
+
+Crawled 40 pages -> results/limy.db
+
+Pages with no structured data (no valid JSON-LD): 38
+  - https://limy.ai/about
+  - https://limy.ai/ads
+  - https://limy.ai/agency-partners
+  - https://limy.ai/archive/integrations/core
+  - https://limy.ai/archive/integrations/orbit
+  - https://limy.ai/archive/integrations/pulse
+  - https://limy.ai/billing-payments
+  - https://limy.ai/blog
+  - https://limy.ai/book-a-demo
+  - https://limy.ai/book-a-demo-and-tell
+  - https://limy.ai/bot-traffic
+  - https://limy.ai/cab
+  - https://limy.ai/careers
+  - https://limy.ai/careers/data-scientist
+  - https://limy.ai/careers/engagement-manager
+  - https://limy.ai/careers/enterprise-account-executive
+  - https://limy.ai/careers/fde
+  - https://limy.ai/careers/fde-london
+  - https://limy.ai/careers/fde-tlv
+  - https://limy.ai/careers/founding-account-executive
+  - https://limy.ai/careers/growth-manager-nyc
+  - https://limy.ai/careers/marketing-designer
+  - https://limy.ai/careers/sales-development-representative
+  - https://limy.ai/careers/senior-devops-and-software-engineer
+  - https://limy.ai/case-studies
+  - https://limy.ai/changelog
+  - https://limy.ai/contact-us
+  - https://limy.ai/dashboard-overview
+  - https://limy.ai/discoverability
+  - https://limy.ai/events
+  - https://limy.ai/limy-analytics
+  - https://limy.ai/limy-attribution
+  - https://limy.ai/llm_blog/aeo-vs-seo
+  - https://limy.ai/platform/agent-conversion-optimization
+  - https://limy.ai/platform/competitor-analysis
+  - https://limy.ai/recommendations
+  - https://limy.ai/research-lab
+  - https://limy.ai/thank-you-webinar
+
+Pages with no meta description: 0
+
+Duplicate titles: 1
+  - Limy | Get chosen, then get it done  (28 pages)
+
+Duplicate meta descriptions: 1
+  - Limy helps brands get chosen by AI, and makes the changes AI assistants need to   (33 pages)

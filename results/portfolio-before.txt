@@ -1,0 +1,22 @@
+robots.txt: HTTP 404 (missing: all bots allowed)
+  OAI-SearchBot  allowed
+  GPTBot         allowed
+  sitemap: not declared in robots.txt
+
+Crawled 8 pages -> results/portfolio-before.db
+
+Pages with no structured data (no valid JSON-LD): 8
+  - https://ishayrosengarten.com/
+  - https://ishayrosengarten.com/work/agentforge
+  - https://ishayrosengarten.com/work/caspian
+  - https://ishayrosengarten.com/work/maamar-musgar
+  - https://ishayrosengarten.com/work/mcpolyglot
+  - https://ishayrosengarten.com/work/rustcache
+  - https://ishayrosengarten.com/work/strongful
+  - https://ishayrosengarten.com/work/tamlit
+
+Pages with no meta description: 0
+
+Duplicate titles: 0
+
+Duplicate meta descriptions: 0
